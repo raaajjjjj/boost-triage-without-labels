@@ -1,0 +1,283 @@
+{
+  "note": "Expert-rule heuristic evaluated on synthetic simulator; NOT a trained ML model or real-world performance claim.",
+  "overall": {
+    "n_clean": 169,
+    "n_positive": 48,
+    "roc_auc": 0.9321,
+    "roc_auc_ci95": [
+      0.8825,
+      0.972
+    ],
+    "pr_auc": 0.8843,
+    "pr_auc_ci95": [
+      0.8138,
+      0.9469
+    ],
+    "fpr_curve": [
+      {
+        "fpr_target": 0.005,
+        "recall": 0.6667,
+        "recall_ci95": [
+          0.5208,
+          0.8333
+        ],
+        "precision_at_1pct_prevalence": 0.5323,
+        "precision_ci95": [
+          0.4899,
+          0.609
+        ],
+        "queue_size_per_10k": 125.2
+      },
+      {
+        "fpr_target": 0.01,
+        "recall": 0.6875,
+        "recall_ci95": [
+          0.5417,
+          0.8542
+        ],
+        "precision_at_1pct_prevalence": 0.3698,
+        "precision_ci95": [
+          0.3324,
+          0.5811
+        ],
+        "queue_size_per_10k": 185.9
+      },
+      {
+        "fpr_target": 0.02,
+        "recall": 0.7708,
+        "recall_ci95": [
+          0.6042,
+          0.8958
+        ],
+        "precision_at_1pct_prevalence": 0.2475,
+        "precision_ci95": [
+          0.205,
+          0.4217
+        ],
+        "queue_size_per_10k": 311.4
+      },
+      {
+        "fpr_target": 0.05,
+        "recall": 0.8125,
+        "recall_ci95": [
+          0.6875,
+          0.9167
+        ],
+        "precision_at_1pct_prevalence": 0.1335,
+        "precision_ci95": [
+          0.1184,
+          0.1759
+        ],
+        "queue_size_per_10k": 608.5
+      },
+      {
+        "fpr_target": 0.1,
+        "recall": 0.8333,
+        "recall_ci95": [
+          0.7083,
+          0.9375
+        ],
+        "precision_at_1pct_prevalence": 0.0772,
+        "precision_ci95": [
+          0.0682,
+          0.0928
+        ],
+        "queue_size_per_10k": 1079.2
+      }
+    ],
+    "thr5": 0.6557834785817065
+  },
+  "non_abstained_subset": {
+    "n_clean": 157,
+    "n_positive": 44,
+    "roc_auc": 0.9247,
+    "roc_auc_ci95": [
+      0.871,
+      0.9635
+    ],
+    "pr_auc": 0.8698,
+    "pr_auc_ci95": [
+      0.7825,
+      0.9352
+    ],
+    "fpr_curve": [
+      {
+        "fpr_target": 0.005,
+        "recall": 0.6364,
+        "recall_ci95": [
+          0.4773,
+          0.8182
+        ],
+        "precision_at_1pct_prevalence": 0.5023,
+        "precision_ci95": [
+          0.4532,
+          0.6024
+        ],
+        "queue_size_per_10k": 126.7
+      },
+      {
+        "fpr_target": 0.01,
+        "recall": 0.6591,
+        "recall_ci95": [
+          0.5,
+          0.8409
+        ],
+        "precision_at_1pct_prevalence": 0.3432,
+        "precision_ci95": [
+          0.3019,
+          0.5578
+        ],
+        "queue_size_per_10k": 192.0
+      },
+      {
+        "fpr_target": 0.02,
+        "recall": 0.75,
+        "recall_ci95": [
+          0.5455,
+          0.8642
+        ],
+        "precision_at_1pct_prevalence": 0.2292,
+        "precision_ci95": [
+          0.1838,
+          0.3935
+        ],
+        "queue_size_per_10k": 327.2
+      },
+      {
+        "fpr_target": 0.05,
+        "recall": 0.7955,
+        "recall_ci95": [
+          0.6591,
+          0.8864
+        ],
+        "precision_at_1pct_prevalence": 0.1362,
+        "precision_ci95": [
+          0.1156,
+          0.1874
+        ],
+        "queue_size_per_10k": 584.0
+      },
+      {
+        "fpr_target": 0.1,
+        "recall": 0.8182,
+        "recall_ci95": [
+          0.6818,
+          0.9091
+        ],
+        "precision_at_1pct_prevalence": 0.075,
+        "precision_ci95": [
+          0.0633,
+          0.0891
+        ],
+        "queue_size_per_10k": 1090.7
+      }
+    ],
+    "thr5": 0.6657444226777997
+  },
+  "abstained_count": 16,
+  "single_feature_standalone_auc": {
+    "beta_lift_prob P(p_sh > p_solo)": {
+      "all_collusion_auc": 0.4329,
+      "duo_boost_only_auc": 0.7421
+    },
+    "wr_lift (raw, NaN->0)": {
+      "all_collusion_auc": 0.3871,
+      "duo_boost_only_auc": 0.6636
+    },
+    "unexpected_acs_diff": {
+      "all_collusion_auc": 0.8018,
+      "duo_boost_only_auc": 0.9296
+    },
+    "partner_mean_acs_diff (raw)": {
+      "all_collusion_auc": 0.7717,
+      "duo_boost_only_auc": 0.8958
+    },
+    "partner_mean_kd_diff (raw)": {
+      "all_collusion_auc": 0.7343,
+      "duo_boost_only_auc": 0.9017
+    },
+    "neg_tier_diff (-tier_diff)": {
+      "all_collusion_auc": 0.7886,
+      "duo_boost_only_auc": 0.8997
+    },
+    "recent_onset_concentration": {
+      "all_collusion_auc": 0.716,
+      "duo_boost_only_auc": 0.7329
+    },
+    "shared_matches": {
+      "all_collusion_auc": 0.608,
+      "duo_boost_only_auc": 0.6323
+    },
+    "derank_stack_score (party_surr)": {
+      "all_collusion_auc": 0.7083,
+      "duo_boost_only_auc": 0.5
+    }
+  },
+  "negative_subgroup_diagnostics": {
+    "legal_rank_gap_friends (+2..+4)": {
+      "n": 32,
+      "fpr_at_5pct_global_thr": 0.0625,
+      "mean_risk": 0.3227,
+      "mean_confidence": 1.0,
+      "abstain_rate": 0.0
+    },
+    "high_acs_50pct_duos": {
+      "n": 28,
+      "fpr_at_5pct_global_thr": 0.1429,
+      "mean_risk": 0.3319,
+      "mean_confidence": 1.0,
+      "abstain_rate": 0.0
+    },
+    "hot_streak_friends": {
+      "n": 20,
+      "fpr_at_5pct_global_thr": 0.15,
+      "mean_risk": 0.4485,
+      "mean_confidence": 1.0,
+      "abstain_rate": 0.0
+    },
+    "balanced_friends": {
+      "n": 32,
+      "fpr_at_5pct_global_thr": 0.0,
+      "mean_risk": 0.257,
+      "mean_confidence": 1.0,
+      "abstain_rate": 0.0
+    },
+    "duo_only_clean (abstain test)": {
+      "n": 12,
+      "fpr_at_5pct_global_thr": 0.0,
+      "mean_risk": 0.2151,
+      "mean_confidence": 0.5,
+      "abstain_rate": 1.0
+    },
+    "solo_clean": {
+      "n": 45,
+      "fpr_at_5pct_global_thr": 0.0,
+      "mean_risk": 0.0707,
+      "mean_confidence": 1.0,
+      "abstain_rate": 0.0
+    }
+  },
+  "positive_subgroup_diagnostics": {
+    "duo_boost_client (with solo)": {
+      "n": 24,
+      "recall_at_5pct_global_thr": 0.625,
+      "mean_risk": 0.6184,
+      "mean_confidence": 1.0,
+      "abstain_rate": 0.0
+    },
+    "duo_only_boosted (abstained)": {
+      "n": 4,
+      "recall_at_5pct_global_thr": 1.0,
+      "mean_risk": 0.9208,
+      "mean_confidence": 0.5,
+      "abstain_rate": 1.0
+    },
+    "derank_stack": {
+      "n": 20,
+      "recall_at_5pct_global_thr": 1.0,
+      "mean_risk": 0.8469,
+      "mean_confidence": 1.0,
+      "abstain_rate": 0.0
+    }
+  }
+}

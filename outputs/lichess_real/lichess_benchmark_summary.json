@@ -1,0 +1,182 @@
+{
+  "Single-Feature: Elo Perf Jump": {
+    "n_clean": 70,
+    "n_tos_violation": 25,
+    "mann_whitney_p": 0.162409138407192,
+    "roc_auc": 0.5669,
+    "roc_auc_ci95": [
+      0.4223,
+      0.7114
+    ],
+    "pr_auc": 0.4088,
+    "tp_at_5pct_fpr": 3,
+    "fp_at_5pct_fpr": 4,
+    "recall_at_5pct_fpr": 0.12,
+    "recall_wilson_ci95": [
+      0.0417,
+      0.2996
+    ]
+  },
+  "Single-Feature: RatingDiff Surprise": {
+    "n_clean": 70,
+    "n_tos_violation": 25,
+    "mann_whitney_p": 0.0058214706229484745,
+    "roc_auc": 0.6709,
+    "roc_auc_ci95": [
+      0.5245,
+      0.8
+    ],
+    "pr_auc": 0.5546,
+    "tp_at_5pct_fpr": 8,
+    "fp_at_5pct_fpr": 4,
+    "recall_at_5pct_fpr": 0.32,
+    "recall_wilson_ci95": [
+      0.172,
+      0.5159
+    ]
+  },
+  "Ablation: Detect Any Discontinuity": {
+    "n_clean": 70,
+    "n_tos_violation": 25,
+    "mann_whitney_p": 3.889703146468461e-05,
+    "roc_auc": 0.7674,
+    "roc_auc_ci95": [
+      0.6406,
+      0.8795
+    ],
+    "pr_auc": 0.6546,
+    "tp_at_5pct_fpr": 10,
+    "fp_at_5pct_fpr": 4,
+    "recall_at_5pct_fpr": 0.4,
+    "recall_wilson_ci95": [
+      0.234,
+      0.5926
+    ]
+  },
+  "Unsupervised Baseline": {
+    "n_clean": 70,
+    "n_tos_violation": 25,
+    "mann_whitney_p": 0.0010931479234822814,
+    "roc_auc": 0.7074,
+    "roc_auc_ci95": [
+      0.5868,
+      0.8257
+    ],
+    "pr_auc": 0.5898,
+    "tp_at_5pct_fpr": 9,
+    "fp_at_5pct_fpr": 4,
+    "recall_at_5pct_fpr": 0.36,
+    "recall_wilson_ci95": [
+      0.2025,
+      0.5548
+    ]
+  },
+  "Self-Supervised XGBoost": {
+    "n_clean": 70,
+    "n_tos_violation": 25,
+    "mann_whitney_p": 0.0003672170000207353,
+    "roc_auc": 0.7286,
+    "roc_auc_ci95": [
+      0.6154,
+      0.8383
+    ],
+    "pr_auc": 0.5141,
+    "tp_at_5pct_fpr": 7,
+    "fp_at_5pct_fpr": 4,
+    "recall_at_5pct_fpr": 0.28,
+    "recall_wilson_ci95": [
+      0.1428,
+      0.4758
+    ]
+  },
+  "UTB (Unboosting the Boosting)": {
+    "n_clean": 70,
+    "n_tos_violation": 25,
+    "mann_whitney_p": 0.0038327173035436193,
+    "roc_auc": 0.6806,
+    "roc_auc_ci95": [
+      0.548,
+      0.8069
+    ],
+    "pr_auc": 0.4887,
+    "tp_at_5pct_fpr": 6,
+    "fp_at_5pct_fpr": 4,
+    "recall_at_5pct_fpr": 0.24,
+    "recall_wilson_ci95": [
+      0.115,
+      0.4343
+    ]
+  },
+  "paired_bootstrap_diffs_vs_UTB": {
+    "Single-Feature: Elo Perf Jump": {
+      "delta_roc_auc": 0.1137,
+      "delta_roc_auc_ci95": [
+        -0.0171,
+        0.2452
+      ],
+      "roc_p_value": 0.098,
+      "delta_pr_auc": 0.0799,
+      "delta_pr_auc_ci95": [
+        -0.0255,
+        0.2036
+      ],
+      "pr_p_value": 0.138
+    },
+    "Single-Feature: RatingDiff Surprise": {
+      "delta_roc_auc": 0.0097,
+      "delta_roc_auc_ci95": [
+        -0.1377,
+        0.1657
+      ],
+      "roc_p_value": 0.893,
+      "delta_pr_auc": -0.0659,
+      "delta_pr_auc_ci95": [
+        -0.236,
+        0.1363
+      ],
+      "pr_p_value": 0.563
+    },
+    "Ablation: Detect Any Discontinuity": {
+      "delta_roc_auc": -0.0869,
+      "delta_roc_auc_ci95": [
+        -0.192,
+        0.0183
+      ],
+      "roc_p_value": 0.123,
+      "delta_pr_auc": -0.1658,
+      "delta_pr_auc_ci95": [
+        -0.294,
+        -0.0216
+      ],
+      "pr_p_value": 0.024
+    },
+    "Unsupervised Baseline": {
+      "delta_roc_auc": -0.0269,
+      "delta_roc_auc_ci95": [
+        -0.1263,
+        0.0851
+      ],
+      "roc_p_value": 0.612,
+      "delta_pr_auc": -0.1011,
+      "delta_pr_auc_ci95": [
+        -0.2333,
+        0.067
+      ],
+      "pr_p_value": 0.261
+    },
+    "Self-Supervised XGBoost": {
+      "delta_roc_auc": -0.048,
+      "delta_roc_auc_ci95": [
+        -0.0994,
+        -0.0006
+      ],
+      "roc_p_value": 0.047,
+      "delta_pr_auc": -0.0253,
+      "delta_pr_auc_ci95": [
+        -0.0934,
+        0.0376
+      ],
+      "pr_p_value": 0.401
+    }
+  }
+}

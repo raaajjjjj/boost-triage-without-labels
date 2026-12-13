@@ -1,0 +1,17 @@
+# Python & environment artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.env
+
+# Large raw datasets & third-party OpenDota/Lichess account manifests
+data/
+outputs/opendota_real/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db

@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Report — Zero-Ban-Label Evaluation, Leakage Audits, and Carry-Graph Triage for 5v5 Boost Detection</title>
+  <meta name="description" content="Checkpoint 19 technical report by Raj Verma (Poornima University): zero-ban-label evaluation protocol, unseen post-audit seed 20261214, leakage audits, negative transfer on Lichess, and 1:100 queue sizing." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("utb-theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+      } catch (_) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#paper-body">Skip to paper</a>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">UTB</span>
+        <span class="brand-title-text">Unboosting the Boosting</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./index.html">Interactive Site</a>
+        <a href="./index.html#detective">Match Detective</a>
+        <a href="./index.html#duo-sim">Friend vs. Carry</a>
+        <a href="./paper.html" aria-current="page">Research Paper</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-ghost mobile-menu-btn" href="./index.html">Site</a>
+        <button type="button" class="btn btn-ghost" id="theme-toggle" aria-label="Toggle light or dark theme">
+          <span id="theme-icon" aria-hidden="true">☀</span>
+        </button>
+        <a class="btn btn-primary no-print" id="download-pdf" href="./utb-technical-report.pdf" download="UTB-Boost-Detection-Technical-Report.pdf">Download PDF</a>
+        <button type="button" class="btn btn-secondary nav-hide-mobile no-print" id="print-paper">Print</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container section-tight">
+    <div class="paper-layout">
+      <aside class="paper-toc no-print" aria-label="Paper sections">
+        <span class="mono muted" style="font-size: 0.75rem; display: block; margin-bottom: 0.6rem;">CONTENTS</span>
+        <a href="#abstract">Abstract</a>
+        <a href="#problem">1. Motivation &amp; Data Access</a>
+        <a href="#related-work">2. Related Work</a>
+        <a href="#pillar1">3. Pillar 1: Swap Verification</a>
+        <a href="#pillar2">4. Pillar 2: Party Heuristic</a>
+        <a href="#results">5. Benchmarks &amp; Takeaways</a>
+        <a href="#lichess-audit">6. Lichess Leak Audit &amp; Loss</a>
+        <a href="#limitations">7. Limitations &amp; Validity</a>
+        <a href="#references">References</a>
+        <a href="#citation">Citation (BibTeX)</a>
+      </aside>
+
+      <article id="paper-body" class="paper-article">
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem;">
+          <span class="badge badge-cyan">Technical Report · Checkpoint 19 (Solo-Isolated + Multi-Scale)</span>
+          <span class="badge badge-amber">No Live Riot Ban Labels Claimed</span>
+        </div>
+
+        <h1 style="font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.15;">
+          Evaluating Account-Boosting Triage Without Publisher Ban Labels: Leakage Audits, Subgroup False Positives, and Negative Transfer in 5v5 Games
+        </h1>
+
+        <p class="muted" style="margin-top: 0.9rem; font-size: 0.94rem;">
+          Raj Verma · Poornima University · December 2026 · Unseen post-audit evaluation (<code>seed=20261214</code>) · <a href="https://github.com/raaajjjjj/boost-triage-without-labels" target="_blank" rel="noopener">Repository</a>
+        </p>
+
+        <div class="callout-box" id="abstract">
+          <strong>Abstract.</strong> Kernel anti-cheat does not prevent human-operated rank boosting, and outside a publisher, confirmed ban histories are private. Rather than claiming production accuracy, this report contributes: (1) a <strong>zero-ban-label evaluation protocol</strong> combining solo-queue window splicing, subgroup false-positive auditing, and 1:100 review-queue sizing; (2) a <strong>leakage and negative-transfer audit</strong> documenting server-analysis leakage, cross-rank tier teleportation, and party-match bleed; and (3) <strong>explicit abstain states</strong> in solo (<code>n_solo &lt; 37</code>) and party-graph triage (<code>n_solo &lt; 6</code>). Here "zero ban labels" does not mean unsupervised: UTB trains and fits its convex blend weights on splice-constructed pair identity labels. On an unseen post-audit simulator seed (<code>20261214</code>), UTB ties simpler baselines (<code>p = 0.091–0.583</code>). On OpenDota solo splices (<code>n = 46</code>, <code>34</code> abstained), differences are non-significant (<code>p = 0.749</code>). On Lichess <code>tosViolation</code> bans, UTB shows a nominally significant (uncorrected) loss against simpler baselines. Base-rate precision and missing device/input telemetry restrict all signals strictly to human review queues.
+        </div>
+
+        <h2 id="problem">1. Motivation and Data Access Constraints</h2>
+        <p>
+          In tactical shooters and MOBAs, kernel-level anti-cheat enforces client memory and input integrity (<a href="https://www.leagueoflegends.com/en-us/news/dev/dev-null-anti-cheat-kernel-driver/" target="_blank" rel="noopener">Koskinas, 2020a</a>), whereas rank manipulation involves clean clients operated by a higher-rated player ("booster"), a paired "hitchhiker," or a purchased/deranked account. In an earlier League of Legends anti-cheat retrospective, <a href="https://www.leagueoflegends.com/en-us/news/dev/dev-anti-cheat-in-lol-more/" target="_blank" rel="noopener">Koskinas &amp; Riot Anti-Cheat Team (2020b)</a> noted that automated boosting and smurfing detection had to be <em>"almost completely deprioritize[d]"</em> during anti-cheat development, leaving enforcement reliant on investigative tools and analysts. More recently, Riot deployed Vanguard's classification layer across League of Legends and VALORANT (<a href="https://www.riotgames.com/en/news/vanguard-anti-boost" target="_blank" rel="noopener">Koskinas, 2026</a>), reporting <code>296,416</code> actioned accounts while noting that roughly <code>9%</code> of daily ranked accounts are secondary accounts—comprising benign alternate accounts alongside shared, purchased, or boosted accounts—making blanket bans on every secondary account unworkable.
+        </p>
+        <p>
+          External researchers cannot replicate Riot's internal telemetry (IP, hardware ID, or input biometrics). Even match scorecards via VALORANT's <code>VAL-MATCH-V1</code> endpoints require an approved Production API key and per-player OAuth opt-in through Riot Sign-On (RSO), and personal/development keys are restricted (<a href="https://developer.riotgames.com/docs/valorant" target="_blank" rel="noopener">Riot Developer Portal, 2026</a>). Confirmed boosting ban labels are also unavailable. We therefore evaluate how far public scorecard trajectories can go <strong>without publisher ban labels</strong> across three proxy testbeds: a hardened 5v5 simulator, public OpenDota match histories with synthetic splices, and external Lichess moderation bans.
+        </p>
+
+        <h2 id="related-work">2. Related Work</h2>
+        <p>
+          Continuous behavioral authentication surveys frame identity verification as sequential monitoring over user interaction traits rather than one-time login checks (<a href="https://arxiv.org/abs/2001.08578" target="_blank" rel="noopener">Abuhamad et al., 2020</a>). Within competitive games, <a href="https://arxiv.org/abs/2608.09132" target="_blank" rel="noopener">Lee &amp; Kim (2026)</a> quantify historical vs. recent behavioral fingerprints to detect suspicious account sharing and boosting in League of Legends even under limited labeled data. In tactical FPS games, <a href="https://arxiv.org/abs/2608.24893" target="_blank" rel="noopener">Zhang (2026)</a> formulates same-player verification in Counter-Strike 2 across demo replays (reaching <code>0.926</code> and <code>0.956</code> ROC-AUC on Perfect and Professional datasets) and finds that low-level aiming/crosshair and movement mechanics carry stronger identity signal than single-match outcomes, while multi-demo history aggregation further raises account-level AUC. Learning raw input embeddings via deep metric learning generalizes to unseen players (<a href="https://arxiv.org/abs/2610.32727" target="_blank" rel="noopener">Schneider et al., 2026</a>), and <a href="https://arxiv.org/abs/2203.05121" target="_blank" rel="noopener">Greige et al. (2022)</a> combine social relationship graphs with behavioral features to surface team collusion for designer review. Our setup differs in assuming <em>zero</em> replay/input streams and <em>zero</em> publisher ban labels, exposing the resulting accuracy ceiling and low-prevalence queue cost.
+        </p>
+
+        <!-- SVG Pipeline Diagram -->
+        <figure style="margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated);">
+          <svg viewBox="0 0 760 210" width="100%" role="img" aria-label="System pipeline diagram showing Pillar 1 self-supervised splicing and Pillar 2 co-queue graph">
+            <rect x="14" y="24" width="155" height="68" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/>
+            <text x="91" y="52" text-anchor="middle" fill="currentColor" font-size="12" font-weight="700">Unlabeled 5v5 Logs</text>
+            <text x="91" y="70" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="10.5">MatchDto / OpenDota</text>
+
+            <line x1="169" y1="58" x2="214" y2="58" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
+            <rect x="214" y="16" width="176" height="84" rx="10" fill="none" stroke="#ff4655" stroke-width="1.8"/>
+            <text x="302" y="42" text-anchor="middle" fill="currentColor" font-size="12" font-weight="700">Pillar 1: Splice Labels</text>
+            <text x="302" y="60" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">Same-acct + drift hard negs</text>
+            <text x="302" y="76" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">vs. rank-anchored swaps</text>
+
+            <line x1="390" y1="58" x2="432" y2="58" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
+            <rect x="432" y="16" width="150" height="84" rx="10" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+            <text x="507" y="42" text-anchor="middle" fill="currentColor" font-size="12" font-weight="700">36 Features + UTB</text>
+            <text x="507" y="60" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">RoleBaselines + log-odds</text>
+            <text x="507" y="76" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">Multi-scale (6/12) + CUSUM</text>
+
+            <line x1="582" y1="58" x2="616" y2="58" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.5"/>
+            <rect x="616" y="24" width="130" height="145" rx="10" fill="none" stroke="#34d399" stroke-width="1.8"/>
+            <text x="681" y="72" text-anchor="middle" fill="currentColor" font-size="12" font-weight="700">Analyst Triage</text>
+            <text x="681" y="92" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">Changepoint pin</text>
+            <text x="681" y="108" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">5-pillar evidence</text>
+            <text x="681" y="124" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">Abstain state</text>
+
+            <line x1="91" y1="92" x2="91" y2="148" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+            <line x1="91" y1="148" x2="214" y2="148" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+            <rect x="214" y="114" width="368" height="72" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+            <text x="398" y="136" text-anchor="middle" fill="currentColor" font-size="12" font-weight="700">Pillar 2: Co-Queue Party Graph (Heuristic)</text>
+            <text x="398" y="155" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">Beta posterior P(p_shared &gt; p_solo)</text>
+            <text x="398" y="170" text-anchor="middle" fill="currentColor" opacity="0.75" font-size="10">Rank-gap ACS offset · Abstain if n_solo &lt; 6</text>
+            <line x1="582" y1="148" x2="616" y2="148" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+          </svg>
+          <figcaption class="muted" style="font-size: 0.84rem; margin-top: 0.5rem;">
+            <strong>Figure 1.</strong> Two-pillar triage architecture. Pillar 1 trains on splice-constructed pair labels from accounts without ban labels; Pillar 2 scores pre-made party graphs with an abstain safeguard.
+          </figcaption>
+        </figure>
+
+        <h2 id="pillar1">3. Pillar 1: Solo-Isolated Multi-Scale Swap Verification (UTB)</h2>
+        <p>
+          We cast solo boosting detection as pairwise consistency verification over <strong>solo-queue matches only</strong> (<code>party_id is None</code>): given an earlier baseline window of <code>25</code> solo matches and candidate windows at multi-scale lengths <code>12</code> and <code>6</code> (stride <code>2</code>), plus a sequential trajectory CUSUM scan, estimate whether recent solo play comes from the same operator.
+        </p>
+        <h3>3.1 Solo Trajectory Isolation &amp; Abstain Guard</h3>
+        <p>
+          Mixing pre-made party matches into Pillar 1 creates a structural confound: an innocent player who begins duoing or 5-stacking with stronger friends shows elevated win rates and combat stats without any account sharing. Filtering Pillar 1 strictly to <code>party_id is None</code> prevents party variance from masquerading as an account swap and leaves party carries to Pillar 2. The deliberate trade-off is thin solo history for duo-only accounts: whenever <code>n_solo &lt; 37</code> (<code>baseline_len + candidate_len</code>), Pillar 1 returns an explicit <code>abstained=True</code> state (<code>confidence=0.0</code>, <code>risk_score=0.0</code>) rather than guessing.
+        </p>
+        <h3>3.2 Splice-Constructed Labels &amp; Rank-Teleportation Audit</h3>
+        <p>
+          Even without ban labels, the classifier is <em>supervised</em> on synthetic pair identity labels (<code>y=0</code> same account vs. <code>y=1</code> cross-account splice). In an initial iteration, XGBoost placed <code>68.7%</code> of its split gain on a single feature (<code>agent_js_div</code>), flagging clean role switches. We therefore injected explicit hard negatives into training pairs: <code>10%</code> clean repertoire shifts, <code>10%</code> clean schedule shifts, and <code>10%</code> mild form surges (<code>+12%</code> ACS/ADR without schedule/agent/HS changes), alongside <code>25%</code> stealth-aligned swaps and <code>30%</code> toggling splices.
+        </p>
+        <p>
+          <strong>Rank-Teleportation Leak Found &amp; Fixed:</strong> Prior to Checkpoint 18, positive splices copied a higher-tier donor's <code>competitive_tier</code> and <code>lobby_avg_tier</code> verbatim onto the lower-tier owner's timeline, creating an artificial cross-rank step or tier bounce in toggling windows. Anchoring spliced matches onto the owner's continuous rank track (<code>_anchor_tier_context</code>) eliminated this leak.
+        </p>
+        <h3>3.3 36 Features, Multi-Scale Windows &amp; Sequential CUSUM</h3>
+        <p>
+          A single <code>12</code>-match window blurs short 3–5 game toggling blocks. Each window pair now yields <code>36</code> features across five groups: <em>performance</em> (<code>15</code>: role-adjusted ACS, K/D, ADR, HS%, P90/top-3 bursts, plus short <code>4</code>-match rolling ACS and K/D z-peaks), <em>toggling</em> (<code>8</code>: std/IQR ratios, Sarle bimodality, 3-match block regime variance, contiguous two-regime split variance reduction <code>acs_two_regime_r2</code>, and sequential ACS CUSUM excursion <code>acs_seq_cusum_z</code>), <em>schedule</em> (<code>3</code> circular hour features), <em>repertoire</em> (<code>3</code> agent/role JS &amp; unseen-rate features), and <em>outcome/rank</em> (<code>7</code> surprise, CUSUM, velocity, and derank-surge features). Learning empirical per-role baselines (<code>RoleBaselines</code>) from the training split reduced false spikes caused by high-farm roles (e.g., Dota 2 <code>Carry</code> vs. <code>Nuker</code>).
+        </p>
+        <h3>3.4 Convex Log-Odds Blending &amp; Sequential Trajectory CUSUM</h3>
+        <p>
+          Taking <code>max(probability)</code> over sliding windows saturated near <code>1.0</code> on <code>5%</code> of clean hot streaks. UTB fits <code>GroupKFold</code>-tuned XGBoost, Logistic Regression, an MLP, and a standardized divergence prior on <code>12</code>-match pairs, trains an auxiliary short-window XGBoost head on <code>6</code>-match pairs, computes a full-trajectory sequential CUSUM excursion over solo ACS and win residuals, prunes weak OOF components (<code>best_auc - 0.03</code>), and fits its <strong>convex blend weights</strong> (alongside scalar intercept <code>meta_b</code> and multi-scale/CUSUM weights) on a held-out solo account split against <strong>splice-constructed pair identity labels</strong> (no ban labels are used, though calibration still relies on synthetic splice labels).
+        </p>
+
+        <h2 id="pillar2">4. Pillar 2: Co-Queue Party Graph (Expert-Rule Heuristic)</h2>
+        <p>
+          Pillar 2 is a hand-weighted <strong>expert-rule heuristic</strong> over a <code>networkx</code> co-queue graph built from shared <code>party_id</code> edges—not a trained ML model. Earlier prototypes used a hard win-lift cliff (<code>wr_lift &gt; 0.08</code>) and a rank-inversion bonus. On a hard-negative subgroup of skilled <code>50%</code>-WR duos (<code>high_acs_50pct_duos</code>), that prototype produced <code>8/28</code> flagged accounts (<code>28.6%</code>): a cross-tab audit showed <code>4</code> of those <code>8</code> crossed the <code>wr_lift &gt; 0.08</code> cliff due to binomial sampling noise, while the other <code>4</code> came from ACS and K/D gaps.
+        </p>
+        <p>
+          We replaced the cliff with numerical quadrature over the Beta posterior <code>P(p_shared &gt; p_solo | k_shared, n_shared, k_solo, n_solo)</code> under a <code>Beta(2, 2)</code> prior, fixed the ACS gate to trigger strictly on <strong>rank-adjusted</strong> disparity (<code>unexpected_acs_diff</code> instead of raw <code>acs_diff</code>), subtracted expected ACS/K/D gaps explained by visible rank differences (<code>14.0 * tier_diff</code>), and added an explicit <strong>abstain state</strong> when a partner has fewer than <code>6</code> solo games (<code>confidence = 0.50</code>, evaluating the shared Beta posterior directly against the analytical lobby expected win rate <code>1 - BetaCDF(p_exp)</code>).
+        </p>
+
+        <h2 id="results">5. Post-Audit Benchmarks &amp; Operating-Point Analysis</h2>
+        <p>
+          To limit post-audit overfitting after fixing rank-teleportation, solo-queue isolation, multi-scale CUSUM, and Pillar 2's rank-adjusted ACS gate, we freeze all parameters and evaluate once on a brand-new unseen post-audit simulator seed (<code>seed=20261214</code>), reporting stratified 95% bootstrap CIs (<code>n_boot=1,000</code>) and two-sided paired-bootstrap tests (<code>n_boot=2,000</code>; values below resolution would be written <code>p &lt; 0.0005</code>). Because we inspect multiple baselines and metrics without family-wise correction, <code>p</code>-values near <code>0.05</code> (Cohort A <code>p=0.017</code>; Lichess <code>p=0.024</code> and <code>0.047</code>) are <strong>nominally significant, uncorrected</strong>.
+        </p>
+
+        <p class="muted" style="font-size: 0.88rem; margin-bottom: 0.5rem;">
+          <strong>Table 1.</strong> Evaluation metrics grouped strictly by cohort (unseen post-audit simulator Cohorts A &amp; C at <code>seed=20261214</code> vs. real-match Cohort B); metrics are not compared across cohorts.
+        </p>
+        <div class="table-wrap" style="margin: 0.5rem 0 1.25rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>Model / Variant</th>
+                <th>ROC-AUC [95% CI]</th>
+                <th>PR-AUC [95% CI]</th>
+                <th>Recall @ 5% FPR</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="cohort-row">
+                <th colspan="4">Cohort A: Hardened 5v5 Simulator w/ Party-Switch Clean Negatives (unseen post-audit <code>seed=20261214</code> · 160 clean, 180 boosted · synthetic)</th>
+              </tr>
+              <tr>
+                <td>UTB (Multi-Scale + Seq. CUSUM)</td>
+                <td>0.8587 [0.8201, 0.8924]</td>
+                <td>0.8790 [0.8445, 0.9107]</td>
+                <td>0.4944 [0.3667, 0.6278]</td>
+              </tr>
+              <tr>
+                <td>Self-Supervised LogReg</td>
+                <td>0.8496 [0.8065, 0.8875]</td>
+                <td>0.8898 [0.8594, 0.9182]</td>
+                <td>0.5611 [0.4722, 0.6889]</td>
+              </tr>
+              <tr>
+                <td>Untuned XGBoost</td>
+                <td>0.8443 [0.8034, 0.8830]</td>
+                <td>0.8553 [0.8111, 0.8966]</td>
+                <td>0.4944 [0.2556, 0.6167]</td>
+              </tr>
+              <tr>
+                <td>Discontinuity Ablation</td>
+                <td>0.8227 [0.7746, 0.8630]</td>
+                <td>0.8658 [0.8292, 0.8989]</td>
+                <td>0.4833 [0.3776, 0.6279]</td>
+              </tr>
+              <tr>
+                <td>Statistical Anomaly Baseline</td>
+                <td>0.8025 [0.7576, 0.8453]</td>
+                <td>0.8547 [0.8198, 0.8887]</td>
+                <td>0.5278 [0.4333, 0.6000]</td>
+              </tr>
+              <tr class="cohort-row">
+                <th colspan="4">Cohort B: OpenDota Solo-Eligible Splices (31 clean, 15 solo splices; 34 party-heavy abstained)</th>
+              </tr>
+              <tr>
+                <td>UTB</td>
+                <td>0.8968 [0.7935, 0.9763]</td>
+                <td>0.7184 [0.5457, 0.9626]</td>
+                <td>0.4000 [0.0000, 0.9333]</td>
+              </tr>
+              <tr>
+                <td>Untuned XGBoost</td>
+                <td>0.8634 [0.7344, 0.9570]</td>
+                <td>0.7006 [0.5267, 0.9078]</td>
+                <td>0.2667 [0.0000, 0.8667]</td>
+              </tr>
+              <tr>
+                <td>Discontinuity Ablation</td>
+                <td>0.9075 [0.8097, 0.9785]</td>
+                <td>0.8116 [0.6620, 0.9512]</td>
+                <td>0.3333 [0.1333, 0.9333]</td>
+              </tr>
+              <tr class="cohort-row">
+                <th colspan="4">Cohort C: Pillar 2 Party-Graph Heuristic (unseen post-audit <code>seed=20261214</code> · 169 clean, 48 collusion · synthetic)</th>
+              </tr>
+              <tr>
+                <td>Overall (<code>n=217</code>)</td>
+                <td>0.9432 [0.8985, 0.9802]</td>
+                <td>0.9085 [0.8450, 0.9659]</td>
+                <td>0.8542 [0.7292, 0.9375]</td>
+              </tr>
+              <tr>
+                <td>Non-abstained (<code>n=201</code>)</td>
+                <td>0.9393 [0.8893, 0.9789]</td>
+                <td>0.9005 [0.8259, 0.9617]</td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          On unseen Cohort A (which includes <code>18%</code> clean players who switch into party-queueing mid-history), UTB reaches <code>0.8587</code> ROC-AUC (<code>account_swap</code> <code>60.0%</code>, <code>toggling</code> <code>35.6%</code>, <code>derank_boost</code> <code>80.0%</code>, <code>stealth_boost</code> <code>22.2%</code> @ 5% FPR; earlier reused seed <code>20261299</code> measured <code>0.8543</code> ROC-AUC and <code>37.8%</code> toggling recall vs. <code>22.2%</code> single-scale). Crucially, on the genuinely unseen seed, paired-bootstrap comparisons show that <strong>UTB essentially ties the simpler supervised baselines</strong>: differences against <code>SelfSupervisedLogReg</code> (<code>dROC=+0.0091</code>, <code>p=0.583</code>; <code>dR@5%=-0.0667</code>, <code>p=0.321</code>), <code>Untuned XGBoost</code> (<code>dROC=+0.0144</code>, <code>p=0.134</code>; <code>dR@5%=0.0000</code>, <code>p=0.733</code>), and <code>DiscontinuityBaseline</code> (<code>dROC=+0.0360 [-0.0059, 0.0799]</code>, <code>p=0.091</code>) are non-significant, while exceeding <code>StatisticalAnomalyBaseline</code> on ROC-AUC is <em>nominally significant, uncorrected</em> (<code>+0.0561</code>, <code>p=0.017</code>). On Cohort B (real OpenDota histories), excluding party games caused <code>34/80</code> party-heavy accounts to abstain in Pillar 1; across the remaining <code>46</code> solo-eligible accounts (<code>15</code> positives), wide confidence intervals render detector differences statistically indistinguishable (<code>p=0.352</code> vs. XGBoost, <code>p=0.749</code> vs. discontinuity). On Cohort C (Pillar 2), replacing raw <code>acs_diff</code> with rank-adjusted <code>unexpected_acs_diff</code> shifted the Checkpoint 17 post-freeze baseline (<code>20261299</code> moved from <code>0.9657</code> AUC / <code>0.8958</code> R@5% / <code>15%</code> <code>hot_streak_friends</code> FPR to <code>0.9460</code> / <code>0.7500</code> / <code>25%</code> because lowering sensitivity when rank gaps explain ACS disparities pulled the 5% pooled cutoff down); on unseen seed <code>20261214</code>, Pillar 2 scores <code>0.9432</code> ROC-AUC with <code>0.8542</code> Recall@5%FPR (<code>high_acs_50pct_duos</code> <code>14.3%</code>, <code>hot_streak_friends</code> <code>10.0%</code>, <code>duo_only_clean</code> <code>16.7%</code>).
+        </p>
+
+        <h3>5.1 Operating-Point Curves &amp; 1:100 Prevalence Queue Sizing</h3>
+        <p>
+          Low precision at 1% boosting prevalence is a property of the base rate, not a modeling bug: even at <code>0.5%–1.0%</code> FPR, false positives outnumber true boosts unless evidence accumulates over time or a cheap stage-1 filter gates expensive scoring. Table 2 summarizes achievable operating points scaled to <code>10,000</code> accounts at <code>1%</code> (<code>1:100</code>) prevalence (sub-<code>3.2%</code> FPR targets are omitted for OpenDota because <code>n_clean=31</code> yields a minimum nonzero FPR step of <code>1/31 ≈ 3.23%</code>), and Table 3 shows Pillar 2's sensitivity across hard-negative duo shares at fixed <code>5%</code> threshold <code>0.5646</code>.
+        </p>
+
+        <p class="muted" style="font-size: 0.88rem; margin: 1rem 0 0.5rem;">
+          <strong>Table 2.</strong> Achievable operating-point metrics under <code>1:100</code> prevalence (queue per 10,000 accounts = <code>100 × Recall + 9,900 × Eff. FPR</code>).
+        </p>
+        <div class="table-wrap" style="margin: 0.5rem 0 1.25rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>System &amp; Cohort</th>
+                <th>Target FPR (Achieved)</th>
+                <th>Recall [95% CI]</th>
+                <th>Prec @ 1:100</th>
+                <th>Queue / 10k</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td rowspan="3"><strong>Pillar 1 UTB</strong><br><span class="muted">Unseen sim <code>seed=20261214</code> (<code>n=340</code>, <code>160</code> clean; step <code>1/160 = 0.625%</code>)</span></td>
+                <td>0.5% (1/160 = 0.63%)</td>
+                <td>0.2833 [0.1222, 0.4389]</td>
+                <td>0.3141</td>
+                <td>90.2</td>
+              </tr>
+              <tr>
+                <td>1.0% (2/160 = 1.25%)</td>
+                <td>0.3444 [0.1500, 0.4778]</td>
+                <td>0.2177</td>
+                <td>158.2</td>
+              </tr>
+              <tr>
+                <td>5.0% (8/160 = 5.00%)</td>
+                <td>0.4944 [0.3667, 0.6278]</td>
+                <td>0.0908</td>
+                <td>544.4</td>
+              </tr>
+              <tr>
+                <td><strong>Pillar 1 UTB</strong><br><span class="muted">OpenDota solo splices (<code>n=46</code>, <code>34</code> abst.; min step <code>1/31 ≈ 3.23%</code>)</span></td>
+                <td>target 5%, achieved 2/31 (6.5%)</td>
+                <td>0.4000 [0.0000, 0.9333]</td>
+                <td>0.0589</td>
+                <td>678.7</td>
+              </tr>
+              <tr>
+                <td rowspan="3"><strong>Pillar 2 Heuristic</strong><br><span class="muted">Unseen seed <code>20261214</code> (<code>n=217</code>)</span></td>
+                <td>0.5% (0.59%)</td>
+                <td>0.7500 [0.6042, 0.9167]</td>
+                <td>0.5615</td>
+                <td>133.6</td>
+              </tr>
+              <tr>
+                <td>1.0% (1.18%)</td>
+                <td>0.7917 [0.6458, 0.9167]</td>
+                <td>0.4032</td>
+                <td>196.3</td>
+              </tr>
+              <tr>
+                <td>5.0% (5.33%)</td>
+                <td>0.8542 [0.7292, 0.9375]</td>
+                <td>0.1394</td>
+                <td>612.6</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="muted" style="font-size: 0.88rem; margin: 1rem 0 0.5rem;">
+          <strong>Table 3.</strong> Pillar 2 hard-negative share sensitivity sweep at fixed operating threshold <code>0.5646</code> (<code>seed=20261214</code>, <code>recall=0.8542</code>).
+        </p>
+        <div class="table-wrap" style="margin: 0.5rem 0 1.25rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>Pillar 2 Hard-Negative Share (<code>thr=0.5646</code>, <code>recall=0.8542</code>)</th>
+                <th>Weighted FPR</th>
+                <th>Prec @ 1:100</th>
+                <th>Queue / 10k</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>30.0% hard negatives</td>
+                <td>0.0420</td>
+                <td>0.1705</td>
+                <td>501.0</td>
+              </tr>
+              <tr>
+                <td>47.3% baseline simulator mix</td>
+                <td>0.0533</td>
+                <td>0.1394</td>
+                <td>612.7</td>
+              </tr>
+              <tr>
+                <td>50.0% hard negatives</td>
+                <td>0.0550</td>
+                <td>0.1356</td>
+                <td>629.8</td>
+              </tr>
+              <tr>
+                <td>65.0% hard negatives</td>
+                <td>0.0647</td>
+                <td>0.1176</td>
+                <td>726.3</td>
+              </tr>
+              <tr>
+                <td>80.0% hard negatives</td>
+                <td>0.0745</td>
+                <td>0.1038</td>
+                <td>822.9</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="muted" style="font-size: 0.88rem; margin: 1rem 0 0.5rem;">
+          <strong>Table 4.</strong> Single-core inference latency progression (<code>OMP_NUM_THREADS=1</code>, <code>340 × 80</code> matches for Pillar 1).
+        </p>
+        <div class="table-wrap" style="margin: 0.5rem 0 1.25rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>Checkpoint &amp; Pipeline Stage</th>
+                <th>Change Responsible</th>
+                <th>Latency (ms / acct)</th>
+                <th>Throughput (/s/core)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Checkpoint 17 · Pillar 1 UTB</td>
+                <td>Single-scale 32-feature baseline (<code>seed=20261299</code>)</td>
+                <td>44.34 ms</td>
+                <td>22.6</td>
+              </tr>
+              <tr>
+                <td>Checkpoint 18 · Pillar 1 UTB</td>
+                <td>Added causal logit smoothing + two-regime split (33 features)</td>
+                <td>102.83 ms</td>
+                <td>9.7</td>
+              </tr>
+              <tr>
+                <td>Checkpoint 19 · Pillar 1 LogReg</td>
+                <td>Single-scale 12-match features + linear scan (<code>seed=20261214</code>; <code>0.634 ms</code> scan-only)</td>
+                <td>75.31 ms</td>
+                <td>13.3</td>
+              </tr>
+              <tr>
+                <td>Checkpoint 19 · Pillar 1 UTB</td>
+                <td>Added 6-match multi-scale pass + seq. CUSUM (<code>seed=20261299</code> / unseen <code>20261214</code>)</td>
+                <td>251.15 / 170.81 ms</td>
+                <td>4.0 / 5.9</td>
+              </tr>
+              <tr>
+                <td>Checkpoint 19 · Pillar 2 Heuristic</td>
+                <td>Co-queue graph + Beta posterior (<code>seed=20261214</code>, <code>n=245</code>)</td>
+                <td>0.833 ms</td>
+                <td>1200.6</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout-box" id="takeaways" style="margin: 1.25rem 0;">
+          <strong>Takeaways.</strong>
+          <ol style="margin: 0.5rem 0 0; padding-left: 1.25rem;">
+            <li>Self-supervised Logistic Regression on the 36 features (<code>0.8496</code> ROC-AUC, <code>56.1%</code> R@5%) ties multi-scale UTB on the unseen simulator seed (<code>p=0.583</code> / <code>p=0.321</code>).</li>
+            <li>Measured single-core latency is <code>170.81 ms/account</code> for multi-scale UTB versus <code>75.31 ms/account</code> end-to-end for <code>SelfSupervisedLogReg</code> (<code>0.634 ms</code> linear scan plus 12-match feature extraction) and <code>0.833 ms/account</code> for Pillar 2.</li>
+            <li><strong>Proposed cascade (not evaluated):</strong> run <code>SelfSupervisedLogReg</code> + Pillar 2 as a cheaper Stage 1 gate with multi-scale UTB as an optional Stage 2, feeding a human review queue at <code>0.5%–1.0%</code> FPR.</li>
+          </ol>
+        </div>
+
+        <h2 id="lichess-audit">6. Lichess Leak Audit &amp; Negative Transfer</h2>
+        <p>
+          In Checkpoint 13, an early Lichess test reported <code>0.9619</code> ROC-AUC on <code>7</code> <code>tosViolation</code> accounts. Auditing feature distributions revealed a presence-leakage bug: the adapter ingested Lichess's optional <code>analysis.accuracy</code> and <code>acpl</code> fields when present, and opponents disproportionately request server computer analysis on suspected cheaters (shifting surrogate <code>hs_pct</code> from <code>0.304</code> clean to <code>0.459</code> on banned accounts). We retracted that result, restricted the adapter strictly to universally present fields (timestamps, ratings, opening ECO, move count, resignation status), and evaluated a clean-disjoint cohort of <code>70</code> clean vs. <code>25</code> <code>tosViolation</code> accounts:
+        </p>
+        <ul>
+          <li><code>Ablation: Detect Any Discontinuity</code>: <strong>0.7674</strong> ROC-AUC <code>[0.6406, 0.8795]</code>, PR-AUC <code>0.6546</code>, TP = <code>10/25</code> (<code>40.0%</code> @ 5% FPR; Mann–Whitney U vs. random <code>p = 3.89e-5</code>).</li>
+          <li><code>Self-Supervised XGBoost</code>: <strong>0.7286</strong> ROC-AUC <code>[0.6154, 0.8383]</code>, PR-AUC <code>0.5141</code>, TP = <code>7/25</code> (<code>28.0%</code> @ 5% FPR; Mann–Whitney U vs. random <code>p = 0.00037</code>).</li>
+          <li><code>UTB (Checkpoint 19)</code>: <strong>0.6806</strong> ROC-AUC <code>[0.5480, 0.8069]</code>, PR-AUC <code>0.4887 [0.3580, 0.6690]</code>, TP = <code>6/25</code> (<code>24.0%</code>, Wilson CI <code>[0.115, 0.434]</code>; Mann–Whitney U vs. random <code>p = 0.00383</code>).</li>
+          <li><code>Single-Feature RatingDiff Surprise</code>: <strong>0.6709</strong> ROC-AUC <code>[0.5245, 0.8000]</code>, TP = <code>8/25</code> (Mann–Whitney U <code>p = 0.0058</code>).</li>
+        </ul>
+        <p>
+          Comparing detectors explicitly distinguishes two tests: Mann–Whitney U tests score separation against random ranking (above), whereas two-sided paired bootstrap (<code>n_boot=2,000</code>) compares detectors directly against UTB. Under paired bootstrap, UTB shows a <strong>nominally significant (uncorrected) loss</strong> relative to simpler baselines: it trails <code>DiscontinuityBaseline</code> on PR-AUC (<code>dPR = -0.1658 [-0.2940, -0.0216]</code>, paired bootstrap <code>p = 0.024</code>; <code>dROC = -0.0869 [-0.1920, 0.0183]</code>, paired bootstrap <code>p = 0.123</code>) and trails <code>Self-Supervised XGBoost</code> on ROC-AUC (<code>dROC = -0.0480 [-0.0994, -0.0006]</code>, paired bootstrap <code>p = 0.047</code>). Because Lichess <code>tosViolation</code> is dominated by stationary engine cheating without mid-history human swaps, a multi-scale swap verifier adds complexity that hurts rather than helps there.
+        </p>
+
+        <h2 id="limitations">7. Limitations and Operational Constraints</h2>
+        <ol>
+          <li><strong>Base-rate precision &amp; review-queue design (never auto-ban):</strong> Low precision at <code>1%</code> prevalence (<code>9.08%</code>–<code>13.94%</code> at <code>5%</code> FPR; <code>21.77%</code>–<code>40.32%</code> at <code>1%</code> FPR) is an arithmetic consequence of the <code>1:100</code> base rate, not a modeling bug. Operationally, precision improves only by accumulating longitudinal evidence across multiple sessions, running a two-stage cascade (cheap sequential/12-match screening before full multi-scale scoring), and tightening thresholds to <code>0.5%–1.0%</code> FPR—feeding a human review queue, never automated bans.</li>
+          <li><strong>No IP, hardware, or input telemetry:</strong> Public match scorecards lack IP/ASN, hardware identifiers, and mouse/keystroke biometrics (<a href="https://arxiv.org/abs/2608.24893" target="_blank" rel="noopener">Zhang, 2026</a>; <a href="https://www.riotgames.com/en/news/vanguard-anti-boost" target="_blank" rel="noopener">Koskinas, 2026</a>). We cannot resolve this externally.</li>
+          <li><strong>Noise floor on +1 tier boosts &amp; subtle toggling:</strong> Multi-scale <code>(6, 12)</code> windows and sequential CUSUM achieved <code>35.6%</code> simulator toggling recall on unseen seed <code>20261214</code> (<code>22.2% -> 37.8%</code> on reused seed <code>20261299</code>), but gains remain modest: a <code>+1</code> tier boost sits close to the noise floor of a player legitimately improving, and subtle boosting remains hard to separate from natural variance.</li>
+          <li><strong>No confirmed live boosting ban labels:</strong> Simulator metrics reflect our synthetic generator; OpenDota transfers real player variance across synthetic splices (<code>34</code> party-heavy accounts abstained; wide CIs across the remaining <code>46</code> solo-eligible accounts), and three anonymized low-lifetime high-tier OpenDota accounts serve only as qualitative checks (one abstained at <code>n_solo=16</code>; account IDs withheld).</li>
+          <li><strong>Subgroup false positives in Pillar 2:</strong> On unseen seed <code>20261214</code> @ <code>5%</code> pooled FPR, <code>duo_only_clean</code> (<code>16.7%</code>, <code>2/12</code>), <code>high_acs_50pct_duos</code> (<code>14.3%</code>, <code>4/28</code>), and <code>hot_streak_friends</code> (<code>10.0%</code>, <code>2/20</code>) still show elevated subgroup FPRs, and Pillar 2 remains a hand-weighted heuristic rather than a learned model.</li>
+        </ol>
+
+        <h2 id="references">References</h2>
+        <ol style="font-size: 0.92rem; line-height: 1.55;">
+          <li>Koskinas, P. (2020a). <em>/dev/null: Anti-Cheat Kernel Driver</em>. Riot Games. <a href="https://www.leagueoflegends.com/en-us/news/dev/dev-null-anti-cheat-kernel-driver/" target="_blank" rel="noopener">leagueoflegends.com/en-us/news/dev/dev-null-anti-cheat-kernel-driver/</a></li>
+          <li>Koskinas, P., &amp; Riot Anti-Cheat Team (2020b). <em>/dev: Anti-Cheat in LoL (&amp; More)</em>. Riot Games. <a href="https://www.leagueoflegends.com/en-us/news/dev/dev-anti-cheat-in-lol-more/" target="_blank" rel="noopener">leagueoflegends.com/en-us/news/dev/dev-anti-cheat-in-lol-more/</a></li>
+          <li>Koskinas, P. (2026). <em>Vanguard: Anti-Boost, Pro-Skill</em>. Riot Games. <a href="https://www.riotgames.com/en/news/vanguard-anti-boost" target="_blank" rel="noopener">riotgames.com/en/news/vanguard-anti-boost</a></li>
+          <li>Riot Games Developer Portal (2026). <em>VALORANT Documentation: RSO Integration &amp; Official APIs</em>. <a href="https://developer.riotgames.com/docs/valorant" target="_blank" rel="noopener">developer.riotgames.com/docs/valorant</a></li>
+          <li>Abuhamad, M., Abusnaina, A., Nyang, D., &amp; Mohaisen, D. (2020). <em>Sensor-based Continuous Authentication of Smartphones' Users Using Behavioral Biometrics: A Contemporary Survey</em>. <a href="https://arxiv.org/abs/2001.08578" target="_blank" rel="noopener">arXiv:2001.08578</a></li>
+          <li>Greige, L., De Mesentier Silva, F., Trotter, M., Lawrence, C., Chin, P., &amp; Varadarajan, D. (2022). <em>Collusion Detection in Team-Based Multiplayer Games</em>. <a href="https://arxiv.org/abs/2203.05121" target="_blank" rel="noopener">arXiv:2203.05121</a></li>
+          <li>Lee, D. H., &amp; Kim, H. K. (2026). <em>You Are Not My Teammate: Behavioral Fingerprint-based Detection of Suspicious Account Misuse</em> (WISA 2026). <a href="https://arxiv.org/abs/2608.09132" target="_blank" rel="noopener">arXiv:2608.09132</a></li>
+          <li>Zhang, X. (2026). <em>Account Consistency from Gameplay Traces: Same-Player Verification in Counter-Strike 2</em>. <a href="https://arxiv.org/abs/2608.24893" target="_blank" rel="noopener">arXiv:2608.24893</a></li>
+          <li>Schneider, T., Sparrenberg, L., Tomar, P., Qamar, S., Deu&szlig;er, T., &amp; Sifa, R. (2026). <em>PlayerEmbed: Learning Behavioral Fingerprint Representations from Raw Input Sequences</em> (IEEE DSAA 2026). <a href="https://arxiv.org/abs/2610.32727" target="_blank" rel="noopener">arXiv:2610.32727</a></li>
+        </ol>
+
+        <h2 id="citation">Citation</h2>
+        <pre class="bibtex-pre" id="bibtex-block">@misc{verma_boost_detection_2026,
+  author      = {Raj Verma},
+  institution = {Poornima University},
+  title       = {Evaluating Account-Boosting Triage Without Publisher Ban Labels: Leakage Audits, Subgroup False Positives, and Negative Transfer in 5v5 Games},
+  year        = {2026},
+  note        = {Technical Report, Checkpoint 19 (unseen post-audit seed 20261214)},
+  url         = {https://github.com/raaajjjjj/boost-triage-without-labels}
+}</pre>
+        <button type="button" class="btn btn-secondary no-print" id="copy-bib">Copy BibTeX</button>
+      </article>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/paper.js" defer></script>
+</body>
+</html>

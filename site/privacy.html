@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — UTB Trajectory Consistency Audit</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("utb-theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+      } catch (_) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">UTB</span>
+        <span class="brand-title-text">UTB Trajectory Audit</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./index.html">Interactive Site</a>
+        <a href="./paper.html">Research Paper</a>
+        <a href="./privacy.html" aria-current="page">Privacy Policy</a>
+        <a href="./terms.html">Terms of Service</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container section-tight">
+    <article class="paper-article" style="max-width: 820px; margin: 0 auto;">
+      <h1>Privacy Policy</h1>
+      <p class="muted">Last updated: December 14, 2026 · Contact: raj00.mkv@gmail.com</p>
+
+      <h2>1. Opt-In Only Policy</h2>
+      <p>
+        <strong>UTB Trajectory Consistency Audit</strong> operates strictly on an explicit user opt-in model. In its static research demo form, all interactive simulations run locally in your browser without transmitting data to any backend server.
+      </p>
+      <p>
+        If connected to Riot Sign-On (RSO) for personal match review, match history endpoints (<code>ACCOUNT-V1</code> and <code>VAL-MATCH-V1</code>) will only be queried for a user who explicitly authenticates via Riot Sign-On and grants consent. Unsolicited lookup or display of non-consented players' match histories is strictly prohibited.
+      </p>
+
+      <h2>2. Data Collected &amp; Retention</h2>
+      <ul>
+        <li><strong>Static Demo Site:</strong> Stores no personal gameplay data on any server; only local UI theme preference (<code>utb-theme</code>) is saved in browser <code>localStorage</code>.</li>
+        <li><strong>Consented RSO Self-Audit (when enabled):</strong> Processes only match scorecard aggregates (match timestamps, agent/role, rank tier, combat score metrics, and session win/loss summaries) to display consistency diagnostics directly to the signed-in owner, without retaining raw credentials or exposing third-party profiles publicly.</li>
+      </ul>
+
+      <h2>3. Data Deletion &amp; Revocation</h2>
+      <p>
+        Opted-in users may revoke consent through their Riot Account settings or request deletion of any cached analysis session by emailing <code>raj00.mkv@gmail.com</code>.
+      </p>
+
+      <hr style="border: 0; border-top: 1px solid var(--border-subtle); margin: 1.5rem 0;" />
+      <p class="muted" style="font-size: 0.85rem;">
+        UTB Trajectory Consistency Audit isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+      </p>
+    </article>
+  </main>
+</body>
+</html>

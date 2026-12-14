@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Service — UTB Trajectory Consistency Audit</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("utb-theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+      } catch (_) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">UTB</span>
+        <span class="brand-title-text">UTB Trajectory Audit</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./index.html">Interactive Site</a>
+        <a href="./paper.html">Research Paper</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./terms.html" aria-current="page">Terms of Service</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container section-tight">
+    <article class="paper-article" style="max-width: 820px; margin: 0 auto;">
+      <h1>Terms of Service</h1>
+      <p class="muted">Last updated: December 14, 2026 · Author: Raj Verma (Poornima University)</p>
+
+      <h2>1. Research &amp; Self-Audit Purpose Only</h2>
+      <p>
+        <strong>UTB Trajectory Consistency Audit</strong> is an open-source research demonstration designed to study statistical consistency checks over competitive 5v5 scorecards when publisher ban labels and device telemetry are unavailable. Outputs are informational diagnostics—not determinations of misconduct or proof of account sharing, boosting, or cheating.
+      </p>
+
+      <h2>2. Prohibited Uses</h2>
+      <ul>
+        <li>Do not use this tool or codebase to harass, shame, falsely accuse, or dox players.</li>
+        <li>Do not attempt automated scraping of third-party websites, pre-game opponent scouting, or lookup of un-consented third-party players.</li>
+        <li>Never use scorecard-based anomaly probabilities for automated moderation or bans; as documented in our technical report, low prevalence limits precision and scorecard signals lack IP, hardware, and input biometrics.</li>
+      </ul>
+
+      <h2>3. No Warranty &amp; Publisher Non-Endorsement</h2>
+      <p>
+        This software and report are provided "as is" without warranty of any kind under the open-source repository license.
+      </p>
+      <p class="muted" style="font-size: 0.85rem;">
+        UTB Trajectory Consistency Audit isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+      </p>
+    </article>
+  </main>
+</body>
+</html>

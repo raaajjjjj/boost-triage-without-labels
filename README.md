@@ -1,5 +1,9 @@
 # boost-triage-without-labels
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25168543.svg)](https://doi.org/10.5281/zenodo.25168543)
+
+> **Technical Report (Zenodo Concept DOI):** [10.5281/zenodo.25168543](https://doi.org/10.5281/zenodo.25168543) · **PDF:** [site/utb-technical-report.pdf](site/utb-technical-report.pdf)
+
 Technical report and code for evaluating account-boosting detection when confirmed ban labels are unavailable. Results are simulator, spliced-OpenDota and Lichess proxies, not production accuracy, and signals are for human review only.
 
 Trust & Safety / Continuous Behavioral Authentication & Collusion Graph suite (**`UTB`: Unboosting the Boosting**) for studying account boosting, account sharing, toggling, stealth boosting, derank-then-boost, and duo/stack carries without ground-truth publisher ban labels.
